@@ -17,19 +17,26 @@ def init_db():
     conn = get_conn()
     cursor = conn.cursor()
 
+    cursor.execute("DROP TABLE IF EXISTS inspection_records")
+    cursor.execute("DROP TABLE IF EXISTS inspection_batches")
+    cursor.execute("DROP TABLE IF EXISTS work_orders")
+    cursor.execute("DROP TABLE IF EXISTS inspection_items")
+    cursor.execute("DROP TABLE IF EXISTS equipment")
+    cursor.execute("DROP TABLE IF EXISTS users")
+
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS users (
+    CREATE TABLE users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
         password TEXT NOT NULL,
-        role TEXT NOT NULL CHECK(role IN ('inspector', 'supervisor')),
+        role TEXT NOT NULL CHECK(role IN ('inspector', 'repairman', 'supervisor')),
         real_name TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     ''')
 
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS equipment (
+    CREATE TABLE equipment (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         category TEXT NOT NULL,
@@ -40,7 +47,7 @@ def init_db():
     ''')
 
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS inspection_items (
+    CREATE TABLE inspection_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         equipment_id INTEGER NOT NULL,
         item_name TEXT NOT NULL,
@@ -53,8 +60,22 @@ def init_db():
     ''')
 
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS inspection_records (
+    CREATE TABLE inspection_batches (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        equipment_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        inspection_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        has_abnormal BOOLEAN NOT NULL DEFAULT 0,
+        remark TEXT,
+        FOREIGN KEY (equipment_id) REFERENCES equipment(id),
+        FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+    ''')
+
+    cursor.execute('''
+    CREATE TABLE inspection_records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        batch_id INTEGER NOT NULL,
         equipment_id INTEGER NOT NULL,
         user_id INTEGER NOT NULL,
         inspection_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -62,6 +83,7 @@ def init_db():
         measured_value REAL,
         is_normal BOOLEAN NOT NULL,
         remark TEXT,
+        FOREIGN KEY (batch_id) REFERENCES inspection_batches(id) ON DELETE CASCADE,
         FOREIGN KEY (equipment_id) REFERENCES equipment(id),
         FOREIGN KEY (user_id) REFERENCES users(id),
         FOREIGN KEY (item_id) REFERENCES inspection_items(id)
@@ -69,7 +91,7 @@ def init_db():
     ''')
 
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS work_orders (
+    CREATE TABLE work_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         equipment_id INTEGER NOT NULL,
         description TEXT NOT NULL,
@@ -103,8 +125,9 @@ def seed_data():
     users = [
         ('inspector01', '123456', 'inspector', '张点检'),
         ('inspector02', '123456', 'inspector', '李点检'),
+        ('repair01', '123456', 'repairman', '赵维修'),
+        ('repair02', '123456', 'repairman', '钱维修'),
         ('supervisor01', '123456', 'supervisor', '王主管'),
-        ('repair01', '123456', 'supervisor', '赵维修'),
     ]
     cursor.executemany(
         "INSERT INTO users (username, password, role, real_name) VALUES (?, ?, ?, ?)",

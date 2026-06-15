@@ -40,15 +40,51 @@ def check_value_normal(item: Dict[str, Any], value: float) -> bool:
     return item['min_value'] <= value <= item['max_value']
 
 
-def save_inspection_record(equipment_id: int, user_id: int, item_id: int,
-                           measured_value: float, is_normal: bool, remark: str = "") -> int:
+def create_inspection_batch(equipment_id: int, user_id: int,
+                            has_abnormal: bool = False, remark: str = "",
+                            inspection_time: str = None) -> int:
+    conn = get_conn()
+    cursor = conn.cursor()
+    if not inspection_time:
+        inspection_time = datetime.now().isoformat()
+    cursor.execute(
+        """INSERT INTO inspection_batches
+           (equipment_id, user_id, inspection_time, has_abnormal, remark)
+           VALUES (?, ?, ?, ?, ?)""",
+        (equipment_id, user_id, inspection_time, 1 if has_abnormal else 0, remark)
+    )
+    batch_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return batch_id
+
+
+def update_batch_has_abnormal(batch_id: int, has_abnormal: bool):
     conn = get_conn()
     cursor = conn.cursor()
     cursor.execute(
+        "UPDATE inspection_batches SET has_abnormal = ? WHERE id = ?",
+        (1 if has_abnormal else 0, batch_id)
+    )
+    conn.commit()
+    conn.close()
+
+
+def save_inspection_record(batch_id: int, equipment_id: int, user_id: int,
+                           item_id: int, measured_value: float,
+                           is_normal: bool, remark: str = "",
+                           inspection_time: str = None) -> int:
+    conn = get_conn()
+    cursor = conn.cursor()
+    if not inspection_time:
+        inspection_time = datetime.now().isoformat()
+    cursor.execute(
         """INSERT INTO inspection_records
-           (equipment_id, user_id, item_id, measured_value, is_normal, remark)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (equipment_id, user_id, item_id, measured_value, is_normal, remark)
+           (batch_id, equipment_id, user_id, item_id, measured_value,
+            is_normal, remark, inspection_time)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (batch_id, equipment_id, user_id, item_id, measured_value,
+         is_normal, remark, inspection_time)
     )
     record_id = cursor.lastrowid
     conn.commit()
@@ -57,13 +93,16 @@ def save_inspection_record(equipment_id: int, user_id: int, item_id: int,
 
 
 def create_work_order(equipment_id: int, description: str, urgency: str,
-                      created_by: int) -> int:
+                      created_by: int, created_at: str = None) -> int:
     conn = get_conn()
     cursor = conn.cursor()
+    if not created_at:
+        created_at = datetime.now().isoformat()
     cursor.execute(
-        """INSERT INTO work_orders (equipment_id, description, urgency, created_by, status)
-           VALUES (?, ?, ?, ?, 'pending')""",
-        (equipment_id, description, urgency, created_by)
+        """INSERT INTO work_orders
+           (equipment_id, description, urgency, created_by, status, created_at)
+           VALUES (?, ?, ?, ?, 'pending', ?)""",
+        (equipment_id, description, urgency, created_by, created_at)
     )
     order_id = cursor.lastrowid
     conn.commit()

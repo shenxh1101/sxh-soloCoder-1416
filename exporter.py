@@ -117,22 +117,23 @@ def export_report(report_data: List[Dict[str, Any]], summary: Dict[str, Any],
 
     summary_rows = [
         ("设备总数", summary['total_equipment']),
-        ("总点检次数", summary['total_inspections']),
-        ("异常次数", summary['total_abnormal']),
+        ("总点检次数(整次)", summary['total_inspections']),
+        ("故障次数(含异常的点检)", summary['total_abnormal']),
         ("总体故障率(%)", f"{summary['overall_failure_rate']:.2f}"),
         ("总停机时长(小时)", f"{summary['total_downtime_hours']:.2f}"),
         ("平均修复时间(小时)", f"{summary['avg_repair_hours']:.2f}"),
+        ("统计口径", "一台设备完成一轮点检计1次"),
     ]
     for row_idx, (k, v) in enumerate(summary_rows, 2):
         ws_summary.cell(row=row_idx, column=1, value=k)
         ws_summary.cell(row=row_idx, column=2, value=v)
 
     if summary.get('by_category'):
-        ws_summary.cell(row=9, column=1, value="按类别统计:")
-        cat_headers = ["类别", "设备数", "点检次数", "异常次数", "故障率(%)", "停机时长(小时)", "平均修复(小时)"]
+        ws_summary.cell(row=10, column=1, value="按类别统计:")
+        cat_headers = ["类别", "设备数", "点检次数(整次)", "故障次数", "故障率(%)", "停机时长(小时)", "平均修复(小时)"]
         for col, header in enumerate(cat_headers, 1):
-            ws_summary.cell(row=10, column=col, value=header)
-        row_idx = 11
+            ws_summary.cell(row=11, column=col, value=header)
+        row_idx = 12
         for cat, data in summary['by_category'].items():
             ws_summary.cell(row=row_idx, column=1, value=cat)
             ws_summary.cell(row=row_idx, column=2, value=data['equipment_count'])
@@ -145,11 +146,11 @@ def export_report(report_data: List[Dict[str, Any]], summary: Dict[str, Any],
 
     _style_header(ws_summary, 2)
     _style_data(ws_summary, 2, len(summary_rows) + 1, 2)
-    ws_summary.column_dimensions['A'].width = 25
-    ws_summary.column_dimensions['B'].width = 20
+    ws_summary.column_dimensions['A'].width = 28
+    ws_summary.column_dimensions['B'].width = 28
 
     ws_detail = wb.create_sheet("设备明细")
-    detail_headers = ["设备名称", "类别", "点检次数", "异常次数", "故障率(%)",
+    detail_headers = ["设备名称", "类别", "点检次数(整次)", "故障次数", "故障率(%)",
                       "完工单数", "平均修复(小时)", "总停机时长(小时)"]
     for col, header in enumerate(detail_headers, 1):
         ws_detail.cell(row=1, column=col, value=header)

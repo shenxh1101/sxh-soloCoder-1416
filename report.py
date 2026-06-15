@@ -1,7 +1,6 @@
 from database import get_conn
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
-from inspection import get_equipment_name
 
 
 def get_equipment_report(equipment_id: Optional[int] = None,
@@ -18,11 +17,11 @@ def get_equipment_report(equipment_id: Optional[int] = None,
         params.append(equipment_id)
 
     if start_date:
-        where_conditions.append("ir.inspection_time >= ?")
+        where_conditions.append("ib.inspection_time >= ?")
         params.append(start_date)
 
     if end_date:
-        where_conditions.append("ir.inspection_time <= ?")
+        where_conditions.append("ib.inspection_time <= ?")
         params.append(end_date + " 23:59:59")
 
     where_clause = (" WHERE " + " AND ".join(where_conditions)) if where_conditions else ""
@@ -32,10 +31,10 @@ def get_equipment_report(equipment_id: Optional[int] = None,
             e.id as equipment_id,
             e.name as equipment_name,
             e.category as category,
-            COUNT(DISTINCT ir.id) as total_inspections,
-            COUNT(DISTINCT CASE WHEN ir.is_normal = 0 THEN ir.id END) as abnormal_count
+            COUNT(DISTINCT ib.id) as total_inspections,
+            COUNT(DISTINCT CASE WHEN ib.has_abnormal = 1 THEN ib.id END) as abnormal_count
         FROM equipment e
-        LEFT JOIN inspection_records ir ON e.id = ir.equipment_id
+        LEFT JOIN inspection_batches ib ON e.id = ib.equipment_id
         {where_clause}
         GROUP BY e.id, e.name, e.category
         ORDER BY e.category, e.name

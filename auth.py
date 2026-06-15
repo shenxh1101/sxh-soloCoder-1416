@@ -16,11 +16,11 @@ def login(username: str, password: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def get_all_repair_users() -> list:
+def get_all_repairmen() -> list:
     conn = get_conn()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT id, username, real_name FROM users WHERE role = 'supervisor' ORDER BY id"
+        "SELECT id, username, real_name, role FROM users WHERE role = 'repairman' ORDER BY id"
     )
     rows = cursor.fetchall()
     conn.close()
@@ -34,3 +34,28 @@ def get_user_name(user_id: int) -> str:
     row = cursor.fetchone()
     conn.close()
     return row['real_name'] if row else '未知'
+
+
+def get_user_role(user_id: int) -> str:
+    conn = get_conn()
+    cursor = conn.cursor()
+    cursor.execute("SELECT role FROM users WHERE id = ?", (user_id,))
+    row = cursor.fetchone()
+    conn.close()
+    return row['role'] if row else ''
+
+
+def role_to_text(role_code: str) -> str:
+    return {
+        'inspector': '点检员',
+        'repairman': '维修人员',
+        'supervisor': '维修主管',
+    }.get(role_code, role_code)
+
+
+def is_repair_or_supervisor(role: str) -> bool:
+    return role in ('repairman', 'supervisor')
+
+
+def is_supervisor(role: str) -> bool:
+    return role == 'supervisor'

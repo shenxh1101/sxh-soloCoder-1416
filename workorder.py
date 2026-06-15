@@ -85,15 +85,17 @@ def start_work_order(order_id: int) -> bool:
     return success
 
 
-def complete_work_order(order_id: int, repair_note: str, downtime_hours: float) -> bool:
+def complete_work_order(order_id: int, repair_note: str, downtime_hours: float,
+                        completed_at: Optional[str] = None) -> bool:
     conn = get_conn()
     cursor = conn.cursor()
-    now = datetime.now().isoformat()
+    if not completed_at:
+        completed_at = datetime.now().isoformat()
     cursor.execute(
         """UPDATE work_orders SET status = 'completed', completed_at = ?,
            repair_note = ?, downtime_hours = ?
-           WHERE id = ? AND status IN ('assigned', 'in_progress')""",
-        (now, repair_note, downtime_hours, order_id)
+           WHERE id = ? AND status IN ('assigned', 'in_progress', 'completed')""",
+        (completed_at, repair_note, downtime_hours, order_id)
     )
     success = cursor.rowcount > 0
     conn.commit()
